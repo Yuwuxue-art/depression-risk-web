@@ -1,0 +1,308 @@
+import streamlit as st
+import math
+
+# --- 頁面設定 ---
+st.set_page_config(
+    page_title="Depression Risk Prediction Model",
+    layout="centered"
+)
+
+
+# --- CSS 樣式 ---
+# 複製你提供的 CSS 並針對 Streamlit 的元件稍作修改
+def local_css():
+    css = """
+    <style>
+        /* 引入字體 */
+        @import url('https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&family=Roboto:wght@500&display=swap');
+
+        /* 整體樣式 */
+        body {
+            font-family: 'Open Sans', sans-serif;
+            color: #333;
+        }
+
+        /* 隱藏 Streamlit 的主選單和頁腳 */
+        #MainMenu {visibility: hidden;}
+        footer {visibility: hidden;}
+        header {visibility: hidden;}
+
+        /* 主要容器 */
+        .block-container {
+            max-width: 900px;
+            padding-top: 2rem;
+            padding-bottom: 2rem;
+        }
+
+        /* 頁首 */
+        .header {
+            background-color: #5D9CEC;
+            color: white;
+            padding: 30px 20px;
+            text-align: center;
+            border-radius: 0 0 10px 10px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .header h1 {
+            font-family: 'Roboto', sans-serif;
+            margin: 0;
+            font-size: 2.2em;
+        }
+
+        /* 卡片樣式 (用於介紹、表單、結果) */
+        .card {
+            background-color: white;
+            padding: 25px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        /* 表單內的標籤 */
+        label {
+            font-weight: 600 !important;
+        }
+
+        /* Streamlit 按鈕樣式 */
+        .stButton>button {
+            background-color: #FF7043;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            font-size: 1em;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background-color 0.3s;
+            width: 100%; /* 讓按鈕填滿寬度 */
+        }
+        .stButton>button:hover {
+            background-color: #F45C2C;
+            color: white; /* 確保 hover 時文字顏色不變 */
+            border: none;
+        }
+
+        /* 結果區塊 */
+        .result-container {
+            background-color: white;
+            padding: 25px;
+            border-radius: 8px;
+            margin-top: 30px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .risk-level {
+            font-size: 1.5em;
+            font-weight: 700;
+            margin-bottom: 15px;
+            padding: 10px;
+            border-radius: 4px;
+            text-align: center;
+        }
+        .low-risk { background-color: #A0D468; color: white; }
+        .medium-risk { background-color: #FFCE54; color: #333; }
+        .high-risk { background-color: #ED5565; color: white; }
+
+        .probability { font-size: 1.2em; margin-bottom: 20px; }
+
+        .recommendation {
+            background-color: #E8F4F8;
+            padding: 15px;
+            border-radius: 4px;
+            border-left: 4px solid #5D9CEC;
+        }
+
+        /* 頁腳 */
+        .footer {
+            text-align: center;
+            margin-top: 50px;
+            color: #777;
+            font-size: 0.9em;
+        }
+    </style>
+    """
+    st.markdown(css, unsafe_allow_html=True)
+
+
+local_css()
+
+# --- 頁面內容 ---
+
+# 頁首
+st.markdown("""
+<div class="header">
+    <h1>A machine learning-based risk prediction model for depression in elderly Chinese cardiac patients</h1>
+    <p>This model is based on the DR-CNN model and is only used as a clinical reference. Please refer to the doctor's order for details.</p>
+</div>
+""", unsafe_allow_html=True)
+
+# 介紹區塊
+st.markdown("""
+<div class="card">
+    <h2>About this tool</h2>
+    <p>This tool assesses your likelihood of depression based on 13 risk factors. Fill out the information below and we will provide you with threat and risk assessment and prevention recommendations.</p>
+    <p><strong>Attention please：</strong> This tool is not a substitute for professional medical diagnosis. Please consult a mental health professional if necessary.</p>
+</div>
+""", unsafe_allow_html=True)
+
+# 表單區塊
+st.markdown('<div class="card">', unsafe_allow_html=True)
+st.markdown("<h2>Assess risk</h2>", unsafe_allow_html=True)
+
+# 定義選項
+education_options = {
+    "Below primary school": "below_primary",
+    "Primary school": "primary",
+    "Junior high school": "junior_high",
+    "High school and above": "high_school_above"
+}
+marital_status_options = {"Married": "married", "Other": "other"}
+residence_options = {"Urban": "urban", "Rural": "rural"}
+binary_options = {"No": "no", "Yes": "yes"}
+health_options = {"Poor": "poor", "Fair": "fair", "Good": "good"}
+
+with st.form("depression_form"):
+    # 使用 st.columns 來創建更緊湊的佈局
+    col1, col2 = st.columns(2)
+
+    with col1:
+        education = st.selectbox("1. Education", options=list(education_options.keys()))
+        residence = st.selectbox("3. Residence", options=list(residence_options.keys()))
+        social_activities = st.selectbox("5. Social activities", options=list(binary_options.keys()), index=1)
+        life_satisfaction = st.selectbox("7. Life satisfaction", options=list(health_options.keys()), index=2)
+        falldown = st.selectbox("9. Falldown", options=list(binary_options.keys()))
+        sleep_time = st.number_input("11. Sleep time (hours)", min_value=0.0, max_value=24.0, value=8.0, step=0.5)
+        hospital_time = st.number_input("13. Hospital stay in the past year (days)", min_value=0, value=0)
+
+    with col2:
+        marital_status = st.selectbox("2. Marital status", options=list(marital_status_options.keys()))
+        pain = st.selectbox("4. Pain", options=list(binary_options.keys()))
+        self_rated_health = st.selectbox("6. Self-rated health", options=list(health_options.keys()), index=2)
+        retire = st.selectbox("8. Retire", options=list(binary_options.keys()), index=1)
+        iadl_score = st.number_input("10. IADL score (0-8)", min_value=0, max_value=8, value=8)
+        age = st.number_input("12. Age", min_value=1, max_value=120, value=65)
+
+    submitted = st.form_submit_button("Assess risk")
+
+st.markdown('</div>', unsafe_allow_html=True)
+
+# --- 計算與結果顯示 ---
+if submitted:
+    # --- 獲取表單數據的對應值 ---
+    form_data = {
+        'education': education_options[education],
+        'marital_status': marital_status_options[marital_status],
+        'residence': residence_options[residence],
+        'pain': binary_options[pain],
+        'social_activities': binary_options[social_activities],
+        'self_rated_health': health_options[self_rated_health],
+        'life_satisfaction': health_options[life_satisfaction],
+        'retire': binary_options[retire],
+        'falldown': binary_options[falldown],
+        'iadl_score': iadl_score,
+        'sleep_time': sleep_time,
+        'age': age,
+        'hospital_time': hospital_time
+    }
+
+    # --- 計算風險分數 (與 JavaScript 邏輯相同) ---
+    score = 0
+    if form_data['education'] == 'below_primary':
+        score += 15
+    elif form_data['education'] == 'primary':
+        score += 10
+    elif form_data['education'] == 'junior_high':
+        score += 5
+
+    if form_data['marital_status'] == 'other': score += 10
+    if form_data['residence'] == 'rural': score += 5
+    if form_data['pain'] == 'yes': score += 15
+    if form_data['social_activities'] == 'no': score += 10
+
+    if form_data['self_rated_health'] == 'poor':
+        score += 15
+    elif form_data['self_rated_health'] == 'fair':
+        score += 7
+
+    if form_data['life_satisfaction'] == 'poor':
+        score += 15
+    elif form_data['life_satisfaction'] == 'fair':
+        score += 7
+
+    if form_data['retire'] == 'yes': score += 5
+    if form_data['falldown'] == 'yes': score += 10
+
+    score += (8 - form_data['iadl_score']) * 2
+
+    if form_data['sleep_time'] < 6 or form_data['sleep_time'] > 9: score += 10
+    if form_data['age'] >= 65: score += 5
+    if form_data['hospital_time'] > 7: score += min(20, math.floor(form_data['hospital_time'] / 7) * 5)
+
+    score = min(98, max(0, score))
+
+    # --- 確定風險等級 ---
+    if score < 30:
+        risk_level = 'Low Risk'
+        risk_class = 'low-risk'
+        probability = f"{round(score)}%"
+        recommendation_html = """
+            <h3>Suggestion</h3>
+            <p>Based on your evaluation results, you are currently at low risk. Maintaining a healthy lifestyle and good social relationships can help prevent depression.</p>
+            <p>It is recommended to continue:</p>
+            <ul>
+                <li>Regular sleep habits</li>
+                <li>Actively participate in social activities</li>
+                <li>Have regular health checkups</li>
+            </ul>
+        """
+    elif score < 70:
+        risk_level = 'Medium Risk'
+        risk_class = 'medium-risk'
+        probability = f"{round(score)}%"
+        recommendation_html = """
+            <h3>Suggestion</h3>
+            <p>Your evaluation results indicate moderate risk. It is recommended that you:</p>
+            <ul>
+                <li>Pay attention to your own emotional changes</li>
+                <li>Consider talking to a mental health professional</li>
+                <li>Learning stress management skills</li>
+                <li>Keep regular motion</li>
+                <li>Stay in touch with friends and family</li>
+            </ul>
+            <p>You can contact your local community health center for more resources.</p>
+        """
+    else:
+        risk_level = 'High Risk'
+        risk_class = 'high-risk'
+        probability = f"{min(98, max(70, round(score)))}%"
+        recommendation_html = """
+            <h3>Suggestion</h3>
+            <p>Your evaluation results indicate high risk. We strongly recommend that you:</p>
+            <ul>
+                <li>Contact a mental health professional as soon as possible for a detailed evaluation</li>
+                <li>Discuss your situation with family or friends</li>
+                <li>Avoid isolating yourself</li>
+                <li>Maintain a basic lifestyle</li>
+            </ul>
+            <p><strong>Emergency assistance:</strong> If you are experiencing self-harm or suicidal thoughts, please contact your local psychological crisis intervention hotline immediately or visit the nearest hospital.</p>
+            <p>Remember that seeking help is a brave act, and depression can be treated.</p>
+        """
+
+    # --- 顯示結果 ---
+    st.markdown(f"""
+    <div class="result-container">
+        <h2>Result</h2>
+        <div class="risk-level {risk_class}">{risk_level}</div>
+        <div class="probability">Predicted probability: {probability}</div>
+        <div class="recommendation">
+            {recommendation_html}
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+# 頁腳
+st.markdown("""
+<div class="footer">
+    <p>This tool is for medical advice purposes only</p>
+</div>
+""", unsafe_allow_html=True)
