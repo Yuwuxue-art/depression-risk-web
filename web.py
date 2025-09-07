@@ -9,32 +9,26 @@ st.set_page_config(
 
 
 # --- CSS 樣式 ---
-# 複製你提供的 CSS 並針對 Streamlit 的元件稍作修改
 def local_css():
     css = """
     <style>
-        /* 引入字體 */
         @import url('https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&family=Roboto:wght@500&display=swap');
 
-        /* 整體樣式 */
         body {
             font-family: 'Open Sans', sans-serif;
             color: #333;
         }
 
-        /* 隱藏 Streamlit 的主選單和頁腳 */
         #MainMenu {visibility: hidden;}
         footer {visibility: hidden;}
         header {visibility: hidden;}
 
-        /* 主要容器 */
         .block-container {
             max-width: 900px;
             padding-top: 2rem;
             padding-bottom: 2rem;
         }
 
-        /* 頁首 */
         .header {
             background-color: #5D9CEC;
             color: white;
@@ -50,7 +44,6 @@ def local_css():
             font-size: 2.2em;
         }
 
-        /* 卡片樣式 (用於介紹、表單、結果) */
         .card {
             background-color: white;
             padding: 25px;
@@ -59,12 +52,10 @@ def local_css():
             box-shadow: 0 2px 4px rgba(0,0,0,0.05);
         }
 
-        /* 表單內的標籤 */
         label {
             font-weight: 600 !important;
         }
 
-        /* Streamlit 按鈕樣式 */
         .stButton>button {
             background-color: #FF7043;
             color: white;
@@ -75,15 +66,14 @@ def local_css():
             cursor: pointer;
             font-weight: 600;
             transition: background-color 0.3s;
-            width: 100%; /* 讓按鈕填滿寬度 */
+            width: 100%;
         }
         .stButton>button:hover {
             background-color: #F45C2C;
-            color: white; /* 確保 hover 時文字顏色不變 */
+            color: white;
             border: none;
         }
 
-        /* 結果區塊 */
         .result-container {
             background-color: white;
             padding: 25px;
@@ -112,7 +102,6 @@ def local_css():
             border-left: 4px solid #5D9CEC;
         }
 
-        /* 頁腳 */
         .footer {
             text-align: center;
             margin-top: 50px;
@@ -126,9 +115,7 @@ def local_css():
 
 local_css()
 
-# --- 頁面內容 ---
-
-# 頁首
+# --- 頁首 ---
 st.markdown("""
 <div class="header">
     <h1>A machine learning-based risk prediction model for depression in elderly Chinese cardiac patients</h1>
@@ -136,7 +123,7 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 
-# 介紹區塊
+# --- 介紹區塊 ---
 st.markdown("""
 <div class="card">
     <h2>About this tool</h2>
@@ -145,11 +132,10 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 
-# 表單區塊
+# --- 表單 ---
 st.markdown('<div class="card">', unsafe_allow_html=True)
 st.markdown("<h2>Assess risk</h2>", unsafe_allow_html=True)
 
-# 定義選項
 education_options = {
     "Below primary school": "below_primary",
     "Primary school": "primary",
@@ -162,7 +148,6 @@ binary_options = {"No": "no", "Yes": "yes"}
 health_options = {"Poor": "poor", "Fair": "fair", "Good": "good"}
 
 with st.form("depression_form"):
-    # 使用 st.columns 來創建更緊湊的佈局
     col1, col2 = st.columns(2)
 
     with col1:
@@ -186,9 +171,8 @@ with st.form("depression_form"):
 
 st.markdown('</div>', unsafe_allow_html=True)
 
-# --- 計算與結果顯示 ---
+# --- 計算與結果 ---
 if submitted:
-    # --- 獲取表單數據的對應值 ---
     form_data = {
         'education': education_options[education],
         'marital_status': marital_status_options[marital_status],
@@ -205,7 +189,6 @@ if submitted:
         'hospital_time': hospital_time
     }
 
-    # --- 計算風險分數 (與 JavaScript 邏輯相同) ---
     score = 0
     if form_data['education'] == 'below_primary':
         score += 15
@@ -240,67 +223,74 @@ if submitted:
 
     score = min(98, max(0, score))
 
-    # --- 確定風險等級 ---
     if score < 30:
         risk_level = 'Low Risk'
         risk_class = 'low-risk'
         probability = f"{round(score)}%"
-        recommendation_html = """
-            <h3>Suggestion</h3>
-            <p>Based on your evaluation results, you are currently at low risk. Maintaining a healthy lifestyle and good social relationships can help prevent depression.</p>
-            <p>It is recommended to continue:</p>
-            <ul>
-                <li>Regular sleep habits</li>
-                <li>Actively participate in social activities</li>
-                <li>Have regular health checkups</li>
-            </ul>
-        """
+        with st.container():
+            st.markdown(f"""
+            <div class="result-container">
+                <h2>Result</h2>
+                <div class="risk-level {risk_class}">{risk_level}</div>
+                <div class="probability">Predicted probability: {probability}</div>
+            </div>
+            """, unsafe_allow_html=True)
+            with st.expander("Suggestion"):
+                st.write("Based on your evaluation results, you are currently at low risk. Maintaining a healthy lifestyle and good social relationships can help prevent depression.")
+                st.write("It is recommended to continue:")
+                st.markdown("""
+                - Regular sleep habits  
+                - Actively participate in social activities  
+                - Have regular health checkups
+                """)
+
     elif score < 70:
         risk_level = 'Medium Risk'
         risk_class = 'medium-risk'
         probability = f"{round(score)}%"
-        recommendation_html = """
-            <h3>Suggestion</h3>
-            <p>Your evaluation results indicate moderate risk. It is recommended that you:</p>
-            <ul>
-                <li>Pay attention to your own emotional changes</li>
-                <li>Consider talking to a mental health professional</li>
-                <li>Learning stress management skills</li>
-                <li>Keep regular motion</li>
-                <li>Stay in touch with friends and family</li>
-            </ul>
-            <p>You can contact your local community health center for more resources.</p>
-        """
+        with st.container():
+            st.markdown(f"""
+            <div class="result-container">
+                <h2>Result</h2>
+                <div class="risk-level {risk_class}">{risk_level}</div>
+                <div class="probability">Predicted probability: {probability}</div>
+            </div>
+            """, unsafe_allow_html=True)
+            with st.expander("Suggestion"):
+                st.write("Your evaluation results indicate moderate risk. It is recommended that you:")
+                st.markdown("""
+                - Pay attention to your own emotional changes  
+                - Consider talking to a mental health professional  
+                - Learn stress management skills  
+                - Keep regular motion  
+                - Stay in touch with friends and family  
+                """)
+                st.write("You can contact your local community health center for more resources.")
+
     else:
         risk_level = 'High Risk'
         risk_class = 'high-risk'
         probability = f"{min(98, max(70, round(score)))}%"
-        recommendation_html = """
-            <h3>Suggestion</h3>
-            <p>Your evaluation results indicate high risk. We strongly recommend that you:</p>
-            <ul>
-                <li>Contact a mental health professional as soon as possible for a detailed evaluation</li>
-                <li>Discuss your situation with family or friends</li>
-                <li>Avoid isolating yourself</li>
-                <li>Maintain a basic lifestyle</li>
-            </ul>
-            <p><strong>Emergency assistance:</strong> If you are experiencing self-harm or suicidal thoughts, please contact your local psychological crisis intervention hotline immediately or visit the nearest hospital.</p>
-            <p>Remember that seeking help is a brave act, and depression can be treated.</p>
-        """
+        with st.container():
+            st.markdown(f"""
+            <div class="result-container">
+                <h2>Result</h2>
+                <div class="risk-level {risk_class}">{risk_level}</div>
+                <div class="probability">Predicted probability: {probability}</div>
+            </div>
+            """, unsafe_allow_html=True)
+            with st.expander("Suggestion"):
+                st.write("Your evaluation results indicate high risk. We strongly recommend that you:")
+                st.markdown("""
+                - Contact a mental health professional as soon as possible for a detailed evaluation  
+                - Discuss your situation with family or friends  
+                - Avoid isolating yourself  
+                - Maintain a basic lifestyle  
+                """)
+                st.write("**Emergency assistance:** If you are experiencing self-harm or suicidal thoughts, please contact your local psychological crisis intervention hotline immediately or visit the nearest hospital.")
+                st.write("Remember that seeking help is a brave act, and depression can be treated.")
 
-    # --- 顯示結果 ---
-    st.markdown(f"""
-    <div class="result-container">
-        <h2>Result</h2>
-        <div class="risk-level {risk_class}">{risk_level}</div>
-        <div class="probability">Predicted probability: {probability}</div>
-        <div class="recommendation">
-            {recommendation_html}
-        </div>
-    </div>
-    """, unsafe_allow_html=True)
-
-# 頁腳
+# --- 頁腳 ---
 st.markdown("""
 <div class="footer">
     <p>This tool is for medical advice purposes only</p>
